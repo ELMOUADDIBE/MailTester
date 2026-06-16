@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>MailTester — Test SMTP & Délivrabilité</title>
+  <style>
+    /* ── Design tokens inspirés de Shopify Polaris ───────────────────────── */
+    :root{
+      --bg:#f1f5f9; --surface:#ffffff; --surface-sub:#f8fafc;
+      --text:#0f172a; --text-sub:#64748b; --text-dis:#94a3b8;
+      --border:#e2e8f0; --border-strong:#cbd5e1;
+      --primary:#2563eb; --primary-h:#1d4ed8; --primary-a:#1e40af;
+      --critical:#dc2626; --critical-bg:#fef2f2; --critical-bd:#fecaca;
+      --success:#16a34a; --success-bg:#f0fdf4; --success-bd:#bbf7d0;
+      --warning:#d97706; --warning-bg:#fffbeb; --warning-bd:#fde68a;
+      --info-bg:#eff6ff; --info-bd:#bfdbfe;
+      --r:8px; --r-lg:12px;
+      --shadow:0 1px 0 0 rgba(22,29,37,.05), 0 0 0 1px rgba(22,29,37,.04);
+      --shadow-card:0 1px 3px rgba(0,0,0,.05), 0 0 0 1px rgba(22,29,37,.05);
+      --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;
+      --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    }
+    *{box-sizing:border-box;}
+    a{color:var(--primary);text-decoration:none;font-weight:550;}
+    a:hover{text-decoration:underline;}
+    body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);
+      font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased;padding:32px 16px;}
+    .Page{max-width:920px;margin:0 auto;}
+
+    /* Header */
+    .Page__head{display:flex;align-items:center;gap:14px;margin-bottom:20px;}
+    .Logo{width:46px;height:46px;border-radius:var(--r-lg);background:linear-gradient(135deg,#3b82f6,#2563eb);
+      display:flex;align-items:center;justify-content:center;font-size:22px;
+      box-shadow:0 2px 6px rgba(37,99,235,.3);}
+    .Page__title{margin:0;font-size:20px;font-weight:650;letter-spacing:-.01em;}
+    .Page__sub{margin:2px 0 0;color:var(--text-sub);font-size:13px;}
+
+    /* Tabs */
+    .Tabs{display:flex;gap:2px;border-bottom:1px solid var(--border);margin-bottom:20px;}
+    .Tab{appearance:none;border:none;background:none;font-family:inherit;font-size:14px;
+      font-weight:550;color:var(--text-sub);padding:12px 16px;cursor:pointer;position:relative;
+      border-radius:8px 8px 0 0;}
+    .Tab:hover{color:var(--text);background:var(--surface-sub);}
+    .Tab.is-active{color:var(--primary);}
+    .Tab.is-active::after{content:"";position:absolute;left:12px;right:12px;bottom:-1px;height:3px;
+      background:var(--primary);border-radius:3px 3px 0 0;}
+    .Panel{display:none;} .Panel.is-active{display:block;}
+
+    /* Card */
+    .Card{background:var(--surface);border-radius:var(--r-lg);box-shadow:var(--shadow-card);
+      padding:20px 22px;margin-bottom:16px;}
+    .Card__title{margin:0 0 4px;font-size:14px;font-weight:650;}
+    .Card__hint{margin:0 0 16px;color:var(--text-sub);font-size:12.5px;}
+
+    /* Form */
+    .Grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+    .full{grid-column:1/-1;}
+    .Field__label{display:block;font-size:13px;font-weight:550;margin-bottom:5px;color:var(--text);}
+    .Field__help{font-size:12px;color:var(--text-sub);margin-top:5px;}
+    .Input,select.Input,textarea.Input{width:100%;padding:9px 12px;border:1px solid var(--border-strong);
+      border-radius:var(--r);font-size:14px;font-family:inherit;background:#fff;color:var(--text);
+      transition:box-shadow .1s,border-color .1s;}
+    .Input:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 2px rgba(37,99,235,.25);}
+    textarea.Input{min-height:88px;resize:vertical;}
+    .Choice{display:flex;align-items:center;gap:8px;}
+    .Choice input{width:16px;height:16px;accent-color:var(--primary);}
+
+    /* Presets */
+    .Presets{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:16px;}
+    .Presets__label{font-size:12px;color:var(--text-sub);font-weight:550;}
+    .Chip{appearance:none;font-family:inherit;padding:6px 12px;font-size:12.5px;font-weight:550;
+      border:1px solid var(--border);background:#fff;border-radius:18px;cursor:pointer;color:var(--text);}
+    .Chip:hover{border-color:var(--primary);color:var(--primary);background:var(--info-bg);}
+
+    /* Buttons */
+    .Btns{display:flex;gap:10px;margin-top:18px;}
+    .Btn{appearance:none;font-family:inherit;font-size:14px;font-weight:600;padding:10px 16px;
+      border-radius:var(--r);cursor:pointer;border:1px solid transparent;transition:background .1s;}
+    .Btn:disabled{opacity:.6;cursor:default;}
+    .Btn--primary{background:var(--primary);color:#fff;box-shadow:0 1px 0 rgba(0,0,0,.08);}
+    .Btn--primary:hover:not(:disabled){background:var(--primary-h);}
+    .Btn--primary:active{background:var(--primary-a);}
+    .Btn--secondary{background:#fff;color:var(--text);border-color:var(--border-strong);}
+    .Btn--secondary:hover:not(:disabled){background:var(--surface-sub);}
+    .Btn--grow{flex:1;}
+
+    /* Banner (résultats) */
+    .Banner{margin-top:16px;border-radius:var(--r);padding:12px 14px;font-size:13px;display:none;
+      border:1px solid;border-left-width:4px;}
+    .Banner__title{font-weight:650;margin-bottom:4px;}
+    .Banner__body{font-family:var(--mono);font-size:12px;white-space:pre-wrap;word-break:break-word;color:var(--text);}
+    .Banner.is-success{background:var(--success-bg);border-color:var(--success-bd);border-left-color:var(--success);}
+    .Banner.is-critical{background:var(--critical-bg);border-color:var(--critical-bd);border-left-color:var(--critical);}
+
+    /* Badge */
+    .Badge{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:600;
+      padding:2px 9px;border-radius:20px;background:#e4e5e7;color:#43474e;white-space:nowrap;}
+    .Badge--success{background:var(--success-bg);color:#006e52;box-shadow:inset 0 0 0 1px var(--success-bd);}
+    .Badge--critical{background:var(--critical-bg);color:#bc2200;box-shadow:inset 0 0 0 1px var(--critical-bd);}
+    .Badge--warning{background:var(--warning-bg);color:#916a00;box-shadow:inset 0 0 0 1px var(--warning-bd);}
+
+    /* DNS */
+    .Section__head{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--text-sub);
+      font-weight:650;margin:18px 0 10px;}
+    .Section__head:first-child{margin-top:0;}
+    .DnsRow{border:1px solid var(--border);border-radius:var(--r);padding:12px 14px;margin-bottom:8px;}
+    .DnsRow__head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;}
+    .DnsRow__name{font-weight:650;font-size:13px;}
+    .DnsRow__desc{font-size:11.5px;color:var(--text-sub);margin-top:2px;}
+    .DnsVal{margin-top:8px;font-family:var(--mono);font-size:12px;background:var(--surface-sub);
+      border:1px solid var(--border);border-radius:6px;padding:8px 10px;word-break:break-all;white-space:pre-wrap;color:#43474e;}
+    .DnsVal.is-missing{color:var(--critical);}
+
+    /* Table */
+    .Table{width:100%;border-collapse:collapse;font-size:13px;}
+    .Table th,.Table td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--border);vertical-align:top;}
+    .Table th{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--text-sub);font-weight:650;}
+    .Table tr:last-child td{border-bottom:none;}
+    .mono{font-family:var(--mono);font-size:12px;}
+    .Toolbar{display:flex;gap:8px;margin-bottom:14px;}
+    .Empty{text-align:center;color:var(--text-sub);padding:32px;font-size:13px;}
+    @media(max-width:560px){.Grid{grid-template-columns:1fr;}}
+  </style>
+</head>
+<body>
+  <div class="Page">
+    <header class="Page__head">
+      <div class="Logo">📧</div>
+      <div>
+        <h1 class="Page__title">MailTester</h1>
+        <p class="Page__sub">Test d'envoi SMTP, vérification d'authentification (SPF / DKIM / DMARC) et historique — en local.</p>
+      </div>
+    </header>
+
+    <nav class="Tabs">
+      <button class="Tab is-active" data-tab="send">Envoyer</button>
+      <button class="Tab" data-tab="dns">Vérification DNS</button>
+      <button class="Tab" data-tab="history">Historique</button>
+    </nav>
+
+    <!-- ENVOYER -->
+    <section class="Panel is-active" id="panel-send">
+      <form id="form">
+        <div class="Card">
+          <h2 class="Card__title">Serveur SMTP</h2>
+          <p class="Card__hint">Choisis un preset ou saisis les paramètres de ton serveur.</p>
+          <div class="Presets">
+            <span class="Presets__label">Presets</span>
+            <button type="button" class="Chip" data-preset="o365">Office 365</button>
+            <button type="button" class="Chip" data-preset="gmail">Gmail</button>
+            <button type="button" class="Chip" data-preset="mailcow">VPS / Mailcow</button>
+            <button type="button" class="Chip" data-preset="clear">Réinitialiser</button>
+          </div>
+          <div class="Grid">
+            <div class="full"><label class="Field__label">Host</label><input class="Input" name="host" placeholder="smtp.office365.com" /></div>
+            <div class="full">
+              <label class="Field__label">Chiffrement &amp; port</label>
+              <select class="Input" name="encryption">
+                <option value="starttls" data-port="587">STARTTLS — port 587</option>
+                <option value="ssl" data-port="465">SSL/TLS — port 465</option>
+                <option value="none" data-port="25">Aucun — port 25</option>
+              </select>
+              <div class="Field__help">Le port est déduit automatiquement du chiffrement choisi.</div>
+            </div>
+            <div>
+              <label class="Field__label">Utilisateur</label>
+              <input class="Input" name="user" placeholder="no-reply@domaine.com" />
+              <div class="Field__help">Compte qui s'authentifie. En général = l'expéditeur.</div>
+            </div>
+            <div>
+              <label class="Field__label">Mot de passe / App password</label>
+              <input class="Input" name="pass" type="password" placeholder="(vide = celui du .env)" />
+            </div>
+            <div class="Choice full">
+              <input type="checkbox" name="allowSelfSigned" id="allowSelfSigned" />
+              <label for="allowSelfSigned">Autoriser certificat auto-signé <span style="color:var(--text-sub)">(test VPS uniquement)</span></label>
+            </div>
+          </div>
+        </div>
+
+        <div class="Card">
+          <h2 class="Card__title">Email</h2>
+          <div class="Grid">
+            <div>
+              <label class="Field__label">Expéditeur (From)</label>
+              <input class="Input" name="from" placeholder="no-reply@domaine.com" />
+              <div class="Field__help">Adresse affichée au destinataire.</div>
+            </div>
+            <div><label class="Field__label">Nom expéditeur</label><input class="Input" name="fromName" placeholder="MailTester" /></div>
+            <div class="full">
+              <label class="Field__label">Destinataire (To)</label>
+              <input class="Input" name="to" placeholder="moi@gmail.com" />
+              <div class="Field__help">💡 Envoie vers l'adresse fournie par <a href="https://www.mail-tester.com" target="_blank" rel="noopener">mail-tester.com</a> pour un score /10 (SPF/DKIM/DMARC).</div>
+            </div>
+            <div class="full"><label class="Field__label">Sujet</label><input class="Input" name="subject" value="Test MailTester" /></div>
+            <div class="full"><label class="Field__label">Message</label><textarea class="Input" name="text">Ceci est un email de test envoyé depuis MailTester.</textarea></div>
+          </div>
+          <div class="Btns">
+            <button type="button" class="Btn Btn--secondary Btn--grow" id="verifyBtn">Vérifier la connexion</button>
+            <button type="submit" class="Btn Btn--primary Btn--grow" id="sendBtn">Envoyer le test</button>
+          </div>
+          <div class="Banner" id="result"></div>
+        </div>
+      </form>
+    </section>
+
+    <!-- DNS -->
+    <section class="Panel" id="panel-dns">
+      <div class="Card">
+        <h2 class="Card__title">Analyser l'authentification d'un domaine</h2>
+        <p class="Card__hint">Vérifie la présence et la valeur des enregistrements DNS liés à l'email.</p>
+        <div class="Grid">
+          <div><label class="Field__label">Domaine</label><input class="Input" id="dnsDomain" placeholder="exemple.com" /></div>
+          <div>
+            <label class="Field__label">Sélecteur DKIM</label>
+            <input class="Input" id="dnsSelector" placeholder="selector1 / dkim / google" />
+            <div class="Field__help">O365&nbsp;: <code>selector1</code> · Mailcow&nbsp;: <code>dkim</code> · Gmail&nbsp;: <code>google</code></div>
+          </div>
+        </div>
+        <div class="Btns"><button type="button" class="Btn Btn--primary" id="dnsBtn" style="flex:0 0 200px;">Analyser</button></div>
+      </div>
+      <div class="Card" id="dnsResult" style="display:none;"></div>
+    </section>
+
+    <!-- HISTORIQUE -->
+    <section class="Panel" id="panel-history">
+      <div class="Card">
+        <h2 class="Card__title">Historique des envois</h2>
+        <p class="Card__hint">Les 100 derniers envois (succès et échecs).</p>
+        <div class="Toolbar">
+          <button class="Btn Btn--secondary" id="histRefresh">↻ Rafraîchir</button>
+          <button class="Btn Btn--secondary" id="histClear">🗑 Vider</button>
+        </div>
+        <div id="histBody"><div class="Empty">Aucun envoi pour l'instant.</div></div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const $ = (s)=>document.querySelector(s);
+    const esc = (s)=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+    // Tabs
+    document.querySelectorAll(".Tab").forEach(t=>t.addEventListener("click",()=>{
+      document.querySelectorAll(".Tab").forEach(x=>x.classList.remove("is-active"));
+      document.querySelectorAll(".Panel").forEach(x=>x.classList.remove("is-active"));
+      t.classList.add("is-active"); $("#panel-"+t.dataset.tab).classList.add("is-active");
+      if(t.dataset.tab==="history") loadHistory();
+    }));
+
+    const form=$("#form"), result=$("#result");
+    function banner(el,ok,title,body){el.style.display="block";el.className="Banner "+(ok?"is-success":"is-critical");
+      el.innerHTML=`<div class="Banner__title">${ok?"✓ ":"✗ "}${esc(title)}</div>`+(body?`<div class="Banner__body">${esc(body)}</div>`:"");}
+    function payload(){const o=Object.fromEntries(new FormData(form).entries());o.allowSelfSigned=form.allowSelfSigned.checked;
+      o.port=form.encryption.selectedOptions[0]?.dataset.port||"587";return o;}
+    async function call(url,btn,busy,target){const orig=btn.textContent;btn.disabled=true;btn.textContent=busy;
+      try{const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload())});
+        const d=await r.json();
+        if(d.ok) banner(target,true,url.endsWith("/send")?"Email envoyé":(d.message||"Connexion OK"),url.endsWith("/send")?JSON.stringify({messageId:d.messageId,accepted:d.accepted,response:d.response},null,2):"");
+        else banner(target,false,"Échec",d.error||"Erreur inconnue");
+        if(d.ok&&url.endsWith("/send")) loadHistory();
+      }catch(e){banner(target,false,"Erreur",e.message);}
+      finally{btn.disabled=false;btn.textContent=orig;}}
+    $("#verifyBtn").addEventListener("click",e=>call("/api/verify",e.target,"Vérification…",result));
+    form.addEventListener("submit",e=>{e.preventDefault();call("/api/send",$("#sendBtn"),"Envoi…",result);});
+
+    // Presets
+    const PRESETS={
+      o365:{host:"smtp.office365.com",port:"587",encryption:"starttls",selector:"selector1"},
+      gmail:{host:"smtp.gmail.com",port:"587",encryption:"starttls",selector:"google"},
+      mailcow:{host:"mail.VOTRE-DOMAINE",port:"587",encryption:"starttls",selector:"dkim"},
+      clear:{host:"",port:"587",encryption:"starttls",selector:""},
+    };
+    document.querySelectorAll(".Chip[data-preset]").forEach(b=>b.addEventListener("click",()=>{
+      const p=PRESETS[b.dataset.preset];form.host.value=p.host;form.encryption.value=p.encryption;
+      $("#dnsSelector").value=p.selector||"";}));
+
+    // DNS
+    const dnsBtn=$("#dnsBtn"), dnsResult=$("#dnsResult");
+    function dnsRow(name,desc,present,value,opt){
+      const badge=present?`<span class="Badge Badge--success">Présent</span>`
+        :opt?`<span class="Badge">Non configuré</span>`:`<span class="Badge Badge--critical">Absent</span>`;
+      const val=value?`<div class="DnsVal">${esc(value)}</div>`
+        :`<div class="DnsVal ${opt?"":"is-missing"}">${opt?"Optionnel — non publié.":"Aucun enregistrement trouvé."}</div>`;
+      return `<div class="DnsRow"><div class="DnsRow__head"><div><div class="DnsRow__name">${name}</div>
+        <div class="DnsRow__desc">${desc}</div></div>${badge}</div>${val}</div>`;
+    }
+    dnsBtn.addEventListener("click",async()=>{
+      const domain=$("#dnsDomain").value.trim(), selector=$("#dnsSelector").value.trim();
+      if(!domain){dnsResult.style.display="block";dnsResult.innerHTML=`<div class="Empty">Entre un domaine.</div>`;return;}
+      dnsBtn.disabled=true;dnsBtn.textContent="Analyse…";
+      try{
+        const d=await(await fetch(`/api/dns?domain=${encodeURIComponent(domain)}&selector=${encodeURIComponent(selector)}`)).json();
+        if(!d.ok){dnsResult.innerHTML=`<div class="Empty">✗ ${esc(d.error)}</div>`;}
+        else{
+          const mx=(d.mx||[]).map(m=>`${m.priority}\t${m.exchange}`).join("\n");
+          const dkimVal=d.dkim||(d.dkimCname?"CNAME → "+d.dkimCname:"");
+          const ips=[...(d.a||[]),...(d.aaaa||[])].join("\n");
+          const info=d.ipInfo;
+          let infoVal="";
+          if(info){
+            const lines=[];
+            if(info.org||info.isp) lines.push("Organisation : "+(info.org||info.isp));
+            if(info.as) lines.push("ASN : "+info.as);
+            if(info.country) lines.push("Localisation : "+[info.city,info.country].filter(Boolean).join(", "));
+            if(info.reverse) lines.push("Reverse DNS : "+info.reverse);
+            infoVal=lines.join("\n");
+          }
+          dnsResult.innerHTML=
+            `<div class="Section__head">Adresses & infrastructure</div>`+
+            dnsRow("Adresses IP (A / AAAA)","IP sur lesquelles pointe le domaine.",[...(d.a||[]),...(d.aaaa||[])].length>0,ips)+
+            (info&&infoVal?dnsRow("Détails IP — "+esc(info.ip),"Hébergeur, ASN et localisation de l'IP principale.",true,infoVal):"")+
+            dnsRow("Serveurs de noms (NS)","Qui gère la zone DNS du domaine.",(d.ns||[]).length>0,(d.ns||[]).join("\n"))+
+            `<div class="Section__head">Messagerie & authentification</div>`+
+            dnsRow("MX","Serveurs qui reçoivent le mail du domaine.",(d.mx||[]).length>0,mx)+
+            dnsRow("SPF","Autorise quels serveurs peuvent envoyer pour ce domaine.",!!d.spf,d.spf)+
+            dnsRow("DKIM ("+(selector||"sélecteur ?")+")","Signature cryptographique des emails.",!!(d.dkim||d.dkimCname),dkimVal,!selector)+
+            dnsRow("DMARC","Politique appliquée si SPF/DKIM échouent.",!!d.dmarc,d.dmarc);
+        }
+        dnsResult.style.display="block";
+      }catch(e){dnsResult.style.display="block";dnsResult.innerHTML=`<div class="Empty">✗ ${esc(e.message)}</div>`;}
+      finally{dnsBtn.disabled=false;dnsBtn.textContent="Analyser";}
+    });
+
+    // Historique
+    const fmt=(iso)=>new Date(iso).toLocaleString("fr-FR");
+    async function loadHistory(){
+      const body=$("#histBody");
+      try{
+        const list=await(await fetch("/api/history")).json();
+        if(!list.length){body.innerHTML=`<div class="Empty">Aucun envoi pour l'instant.</div>`;return;}
+        body.innerHTML=`<table class="Table"><thead><tr><th>Heure</th><th>Statut</th><th>Destinataire</th><th>Sujet</th><th>Serveur</th></tr></thead><tbody>`
+          +list.map(h=>`<tr><td>${fmt(h.at)}</td>
+            <td>${h.status==="sent"?'<span class="Badge Badge--success">Envoyé</span>':'<span class="Badge Badge--critical">Échec</span>'}</td>
+            <td class="mono">${esc(h.to||"")}</td><td>${esc(h.subject||"")}</td>
+            <td class="mono">${esc((h.host||"")+":"+(h.port||""))}${h.error?`<div style="color:var(--critical);font-size:11px;margin-top:3px;">${esc(h.error)}</div>`:""}</td></tr>`).join("")
+          +`</tbody></table>`;
+      }catch{body.innerHTML=`<div class="Empty">Erreur de chargement.</div>`;}
+    }
+    $("#histRefresh").addEventListener("click",loadHistory);
+    $("#histClear").addEventListener("click",async()=>{if(!confirm("Vider l'historique ?"))return;await fetch("/api/history",{method:"DELETE"});loadHistory();});
+
+    // Préremplissage .env + auto domaine
+    fetch("/api/config").then(r=>r.json()).then(cfg=>{
+      ["host","encryption","user","from","fromName"].forEach(k=>{if(form[k]&&cfg[k])form[k].value=cfg[k];});
+      if(cfg.from&&cfg.from.includes("@")) $("#dnsDomain").value=cfg.from.split("@")[1];
+    }).catch(()=>{});
+  </script>
+</body>
+</html>
