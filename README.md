@@ -14,6 +14,16 @@ Petit outil **local** pour tester l'envoi d'emails via n'importe quel serveur SM
 - Préremplissage des champs depuis un fichier `.env` (optionnel) + auto-détection du domaine pour l'analyse DNS.
 - Option « certificat auto-signé » pour tester un VPS dont le certificat n'est pas encore approuvé.
 
+## Architecture
+
+```mermaid
+flowchart LR
+    UI["🌐 Navigateur<br/>index.html"] -->|API JSON| API["🖥️ Express<br/>server.js"]
+    API -->|Nodemailer| SMTP["📮 Serveur SMTP"]
+    API -->|module dns + ip-api| DNS["🔎 DNS / IP"]
+    API <--> Data[(".env · history.json")]
+```
+
 ## Onglet « Vérification DNS »
 Entre un domaine (ex. `domaine.ma`) + un sélecteur DKIM (`selector1` pour O365, `dkim` pour Mailcow, `google` pour Gmail) → l'outil affiche :
 - **MX** : serveurs de réception
