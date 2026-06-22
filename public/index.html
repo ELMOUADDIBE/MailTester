@@ -165,7 +165,7 @@
             <div>
               <label class="Field__label">Utilisateur</label>
               <input class="Input" name="user" placeholder="no-reply@domaine.com" />
-              <div class="Field__help">Compte qui s'authentifie. En général = l'expéditeur.</div>
+              <div class="Field__help">Compte qui s'authentifie. Sert aussi d'expéditeur par défaut.</div>
             </div>
             <div>
               <label class="Field__label">Mot de passe / App password</label>
@@ -176,15 +176,20 @@
               <label for="allowSelfSigned">Autoriser certificat auto-signé <span style="color:var(--text-sub)">(test VPS uniquement)</span></label>
             </div>
           </div>
+          <div class="Btns">
+            <button type="button" class="Btn Btn--secondary Btn--grow" id="verifyBtn">Vérifier la connexion</button>
+          </div>
+          <div class="Banner" id="verifyResult"></div>
         </div>
 
         <div class="Card">
           <h2 class="Card__title">Email</h2>
+          <p class="Card__hint">Vérifie d'abord la connexion ci-dessus, puis envoie ton test.</p>
           <div class="Grid">
             <div>
               <label class="Field__label">Expéditeur (From)</label>
               <input class="Input" name="from" placeholder="no-reply@domaine.com" />
-              <div class="Field__help">Adresse affichée au destinataire.</div>
+              <div class="Field__help">Identique à l'utilisateur par défaut — modifie-le seulement pour un « send-as ».</div>
             </div>
             <div><label class="Field__label">Nom expéditeur</label><input class="Input" name="fromName" placeholder="MailTester" /></div>
             <div class="full">
@@ -196,7 +201,6 @@
             <div class="full"><label class="Field__label">Message</label><textarea class="Input" name="text">Ceci est un email de test envoyé depuis MailTester.</textarea></div>
           </div>
           <div class="Btns">
-            <button type="button" class="Btn Btn--secondary Btn--grow" id="verifyBtn">Vérifier la connexion</button>
             <button type="submit" class="Btn Btn--primary Btn--grow" id="sendBtn">Envoyer le test</button>
           </div>
           <div class="Banner" id="result"></div>
@@ -261,8 +265,13 @@
         if(d.ok&&url.endsWith("/send")) loadHistory();
       }catch(e){banner(target,false,"Erreur",e.message);}
       finally{btn.disabled=false;btn.textContent=orig;}}
-    $("#verifyBtn").addEventListener("click",e=>call("/api/verify",e.target,"Vérification…",result));
+    $("#verifyBtn").addEventListener("click",e=>call("/api/verify",e.target,"Vérification…",$("#verifyResult")));
     form.addEventListener("submit",e=>{e.preventDefault();call("/api/send",$("#sendBtn"),"Envoi…",result);});
+
+    // L'utilisateur SMTP sert d'expéditeur par défaut (tant que From n'est pas modifié à la main).
+    let fromTouched=false;
+    form.from.addEventListener("input",()=>{fromTouched=form.from.value.trim()!=="";});
+    form.user.addEventListener("input",()=>{if(!fromTouched)form.from.value=form.user.value;});
 
     // Presets
     const PRESETS={
@@ -343,6 +352,8 @@
     // Préremplissage .env + auto domaine
     fetch("/api/config").then(r=>r.json()).then(cfg=>{
       ["host","encryption","user","from","fromName"].forEach(k=>{if(form[k]&&cfg[k])form[k].value=cfg[k];});
+      if(!form.from.value&&form.user.value) form.from.value=form.user.value;
+      fromTouched=form.from.value.trim()!=="";
       if(cfg.from&&cfg.from.includes("@")) $("#dnsDomain").value=cfg.from.split("@")[1];
     }).catch(()=>{});
   </script>

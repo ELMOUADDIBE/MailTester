@@ -1,0 +1,20 @@
+services:
+  mailtester:
+    build: .
+    image: mailtester:latest
+    container_name: mailtester
+    restart: unless-stopped
+    ports:
+      - "8001:8001"
+    environment:
+      PORT: "8001"
+      HISTORY_FILE: /data/history.json
+    # Paramètres SMTP par défaut (optionnels) : créés à partir de .env s'il existe.
+    env_file:
+      - path: .env
+        required: false
+    volumes:
+      - mailtester_data:/data
+
+volumes:
+  mailtester_data:

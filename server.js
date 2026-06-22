@@ -17,7 +17,8 @@ app.use(express.json());
 app.use(express.static(path.join(__dirname, "public")));
 
 // ── Historique (persisté dans history.json, 100 derniers) ───────────────────
-const HISTORY_FILE = path.join(__dirname, "history.json");
+// HISTORY_FILE est configurable pour pointer vers un volume Docker persistant.
+const HISTORY_FILE = process.env.HISTORY_FILE || path.join(__dirname, "history.json");
 function loadHistory() {
   try { return JSON.parse(fs.readFileSync(HISTORY_FILE, "utf8")); } catch { return []; }
 }

@@ -71,6 +71,36 @@ Puis ouvre **http://localhost:3000**.
 | 465  | SSL/TLS  | TLS implicite |
 | 25   | Aucun    | serveur→serveur (déconseillé pour l'envoi authentifié) |
 
+## Déploiement Docker (port 8001)
+
+L'application est conteneurisée et écoute sur le **port 8001** en production.
+
+```bash
+# Optionnel : paramètres SMTP par défaut
+cp .env.example .env   # puis édite-le (le .env est lu automatiquement, mais facultatif)
+
+# Build + lancement en arrière-plan
+docker compose up -d --build
+```
+
+Puis ouvre **http://localhost:8001**.
+
+| Détail | Valeur |
+|--------|--------|
+| Port exposé | `8001` (mappé `8001:8001`) |
+| Image | `mailtester:latest` (Node 20 Alpine, deps de prod uniquement) |
+| Utilisateur | `node` (non-root) |
+| Persistance | volume `mailtester_data` monté sur `/data` → `history.json` survit aux redémarrages |
+| Healthcheck | vérifie `/api/config` toutes les 30 s |
+
+```bash
+docker compose logs -f      # suivre les logs
+docker compose down         # arrêter (le volume de données est conservé)
+docker compose down -v      # arrêter ET supprimer l'historique
+```
+
+> Sans Docker Compose : `docker build -t mailtester . && docker run -d -p 8001:8001 -v mailtester_data:/data --env-file .env mailtester`
+
 ## Sécurité
 - Le mot de passe saisi dans le formulaire n'est utilisé que pour l'envoi en cours ; il n'est pas stocké.
 - Le `.env` (avec le mot de passe) est ignoré par git (`.gitignore`).
