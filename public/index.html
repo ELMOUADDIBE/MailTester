@@ -25,7 +25,12 @@
     a:hover{text-decoration:underline;}
     body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);
       font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased;padding:32px 16px;}
-    .Page{max-width:920px;margin:0 auto;}
+    .Page{max-width:1080px;margin:0 auto;}
+
+    /* Disposition 2 colonnes (onglet Envoyer) */
+    .Cols{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start;}
+    .Cols .Card{margin-bottom:0;}
+    @media(max-width:860px){.Cols{grid-template-columns:1fr;}}
 
     /* Header */
     .Page__head{display:flex;align-items:center;gap:14px;margin-bottom:20px;}
@@ -141,6 +146,7 @@
     <!-- ENVOYER -->
     <section class="Panel is-active" id="panel-send">
       <form id="form">
+       <div class="Cols">
         <div class="Card">
           <h2 class="Card__title">Serveur SMTP</h2>
           <p class="Card__hint">Choisis un preset ou saisis les paramètres de ton serveur.</p>
@@ -183,7 +189,8 @@
         </div>
 
         <div class="Card">
-          <h2 class="Card__title">Email</h2>
+          <h2 class="Card__title" style="display:flex;align-items:center;gap:8px;">Email
+            <span id="connStatus" class="Badge" style="display:none;"></span></h2>
           <p class="Card__hint">Vérifie d'abord la connexion ci-dessus, puis envoie ton test.</p>
           <div class="Grid">
             <div>
@@ -205,6 +212,7 @@
           </div>
           <div class="Banner" id="result"></div>
         </div>
+       </div>
       </form>
     </section>
 
@@ -257,16 +265,28 @@
       el.innerHTML=`<div class="Banner__title">${ok?"✓ ":"✗ "}${esc(title)}</div>`+(body?`<div class="Banner__body">${esc(body)}</div>`:"");}
     function payload(){const o=Object.fromEntries(new FormData(form).entries());o.allowSelfSigned=form.allowSelfSigned.checked;
       o.port=form.encryption.selectedOptions[0]?.dataset.port||"587";return o;}
+    // Indicateur d'état de connexion sur la carte Email
+    const connStatus=$("#connStatus");
+    function setConnStatus(state){ // true | false | null (inconnu)
+      if(state===null){connStatus.style.display="none";return;}
+      connStatus.style.display="inline-flex";
+      connStatus.className="Badge "+(state?"Badge--success":"Badge--critical");
+      connStatus.textContent=state?"✓ Connexion vérifiée":"✗ Connexion échouée";
+    }
     async function call(url,btn,busy,target){const orig=btn.textContent;btn.disabled=true;btn.textContent=busy;
       try{const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload())});
         const d=await r.json();
         if(d.ok) banner(target,true,url.endsWith("/send")?"Email envoyé":(d.message||"Connexion OK"),url.endsWith("/send")?JSON.stringify({messageId:d.messageId,accepted:d.accepted,response:d.response},null,2):"");
         else banner(target,false,"Échec",d.error||"Erreur inconnue");
+        if(url.endsWith("/verify")) setConnStatus(d.ok);
         if(d.ok&&url.endsWith("/send")) loadHistory();
-      }catch(e){banner(target,false,"Erreur",e.message);}
+      }catch(e){banner(target,false,"Erreur",e.message);if(url.endsWith("/verify"))setConnStatus(false);}
       finally{btn.disabled=false;btn.textContent=orig;}}
     $("#verifyBtn").addEventListener("click",e=>call("/api/verify",e.target,"Vérification…",$("#verifyResult")));
     form.addEventListener("submit",e=>{e.preventDefault();call("/api/send",$("#sendBtn"),"Envoi…",result);});
+
+    // Toute modification des paramètres SMTP rend l'état de connexion « inconnu »
+    ["host","user","pass","encryption"].forEach(n=>form[n].addEventListener("input",()=>setConnStatus(null)));
 
     // L'utilisateur SMTP sert d'expéditeur par défaut (tant que From n'est pas modifié à la main).
     let fromTouched=false;
